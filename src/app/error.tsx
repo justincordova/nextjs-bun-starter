@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 
+// biome-ignore lint/suspicious/noShadowRestrictedNames: Next.js requires this export name
 export default function Error({
   error,
   reset,

@@ -25,7 +25,7 @@ These choices are final. Do not suggest alternatives or migrations.
 | Docker         | Multi-stage build, standalone output       | Bun builds, Node 22 Alpine runs                           |
 | Font           | Geist Mono only                            | Monospace-first design, single font load                  |
 | Utilities      | `clsx` + `tailwind-merge` via `cn()`       | In `src/utils/cn.ts`                                      |
-| Formatting     | Prettier + ESLint + Husky + lint-staged    | Pre-commit hooks enforce style                            |
+| Formatting     | Biome + Husky + lint-staged                | All-in-one linter + formatter; pre-commit hooks enforce style |
 
 ## Conventions
 
@@ -64,7 +64,7 @@ Run these before considering the starter complete:
 ```bash
 bun run test          # Vitest test suite passes
 bun run type-check    # tsc --noEmit passes
-bun lint              # ESLint passes
+bun lint              # Biome lint passes
 bun run build         # Next.js build produces no warnings
 ```
 
@@ -96,8 +96,8 @@ These are intentional decisions. Do not "fix" or suggest alternatives:
 bun dev              # Start dev server
 bun run build        # Production build
 bun start            # Start production server
-bun lint             # Run ESLint
-bun run format       # Run Prettier
+bun lint             # Run Biome lint (with auto-fix)
+bun run format       # Run Biome formatter
 bun run type-check   # TypeScript type checking
 bun run test         # Run tests
 bun run test:ui      # Vitest UI

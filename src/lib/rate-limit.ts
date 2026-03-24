@@ -1,6 +1,6 @@
 import "server-only";
+import { type NextRequest, NextResponse } from "next/server";
 import { RateLimiterMemory, RateLimiterRes } from "rate-limiter-flexible";
-import { NextRequest, NextResponse } from "next/server";
 
 // In-memory store — suitable for single-process deployments (Docker, traditional servers).
 // For multi-instance deployments (Vercel, clustered Node), swap RateLimiterMemory

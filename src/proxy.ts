@@ -1,5 +1,5 @@
-import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 
 // Security headers are set in next.config.ts via headers().
 // Use this file for auth checks, redirects, and other dynamic per-request logic.

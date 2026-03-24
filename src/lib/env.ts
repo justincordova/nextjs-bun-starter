@@ -13,7 +13,7 @@ function parseEnv() {
 
   if (!result.success) {
     process.stderr.write("Invalid environment variables:\n");
-    process.stderr.write(z.prettifyError(result.error) + "\n");
+    process.stderr.write(`${z.prettifyError(result.error)}\n`);
     process.exit(1);
   }
 

@@ -1,7 +1,7 @@
 import "server-only";
+import fs from "node:fs";
+import path from "node:path";
 import winston from "winston";
-import path from "path";
-import fs from "fs";
 import { env } from "@/lib/env";
 
 const IS_PROD = env.NODE_ENV === "production";

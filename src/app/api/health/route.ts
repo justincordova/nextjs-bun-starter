@@ -1,7 +1,7 @@
-import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { NextResponse } from "next/server";
 import { withHttpLogging } from "@/lib/api-wrapper";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export async function GET(request: NextRequest) {
   return withHttpLogging(request, async () => {
