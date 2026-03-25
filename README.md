@@ -61,8 +61,7 @@ All files in `src/lib/` import `"server-only"` and are safe to use exclusively i
 | `next.config.ts`      | Standalone output, React Compiler enabled, security headers applied to all routes via `headers()`.                                |
 | `tsconfig.json`       | Strict mode, ES2022 target, `@/` path alias pointing to `src/`.                                                                   |
 | `vitest.config.ts`    | jsdom environment, `@/` alias, `server-only` mock (required since Vitest doesn't activate the `react-server` conditional export). |
-| `eslint.config.mjs`   | Flat config — `next/core-web-vitals` + `next/typescript`. Allows `_`-prefixed unused vars.                                        |
-| `prettier.config.mjs` | 100 char width, double quotes, trailing commas (ES5).                                                                             |
+| `biome.json` | Linting and formatting (replaces ESLint + Prettier). 100 char line width, double quotes, trailing commas, semicolons, organizes imports on save. |
 
 ### Security Headers (applied globally via `next.config.ts`)
 
@@ -78,7 +77,7 @@ Multi-stage build: Bun 1.2 installs and builds, Node 22 Alpine runs. Standalone 
 
 ### Git Hooks
 
-Husky runs `lint-staged` on every commit: ESLint + Prettier on `.ts`/`.tsx`, Prettier only on `.js`, `.json`, `.css`, `.md`.
+Husky runs `lint-staged` on every commit: Biome (lint + format) on `.ts`, `.tsx`, `.js`, `.jsx`, `.json`, `.jsonc`.
 
 ---
 
@@ -103,7 +102,7 @@ Use this section if you want to set up an equivalent project manually instead of
 ### 1. Create the Next.js project
 
 ```bash
-npx create-next-app@latest my-project --typescript --eslint --app --src-dir --import-alias "@/*"
+npx create-next-app@latest my-project --typescript --app --src-dir --import-alias "@/*"
 cd my-project
 ```
 
@@ -116,7 +115,7 @@ bun add winston rate-limiter-flexible tailwind-merge clsx zod
 ### 3. Install dev dependencies
 
 ```bash
-bun add -d prettier husky lint-staged vitest @vitejs/plugin-react @testing-library/react @testing-library/jest-dom @vitest/coverage-v8 jsdom babel-plugin-react-compiler
+bun add -d @biomejs/biome husky lint-staged vitest @vitejs/plugin-react @testing-library/react @testing-library/jest-dom @vitest/coverage-v8 jsdom babel-plugin-react-compiler
 ```
 
 > `server-only` does not need to be installed — Next.js/Turbopack provides it as a virtual module at build time. The Vitest mock in `src/tests/__mocks__/server-only.ts` handles it for tests.
@@ -168,8 +167,8 @@ Add the following to your `package.json`. The `scripts` block replaces the gener
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
-    "format": "prettier --write .",
+    "lint": "biome lint --write .",
+    "format": "biome format --write .",
     "type-check": "tsc --noEmit",
     "test": "vitest run",
     "test:ui": "vitest --ui",
@@ -177,8 +176,9 @@ Add the following to your `package.json`. The `scripts` block replaces the gener
     "prepare": "husky"
   },
   "lint-staged": {
-    "*.{ts,tsx}": ["eslint --fix", "prettier --write"],
-    "*.{js,jsx,json,css,md}": ["prettier --write"]
+    "*.{ts,tsx,js,jsx,json,jsonc}": [
+      "biome check --write --no-errors-on-unmatched --files-ignore-unknown=true"
+    ]
   }
 }
 ```
@@ -196,8 +196,7 @@ Copy the following files verbatim — they require no project-specific changes:
 
 **Configuration:**
 
-- `prettier.config.mjs`
-- `eslint.config.mjs`
+- `biome.json`
 - `vitest.config.ts`
 
 **Next.js config** — replace the generated `next.config.ts`:
@@ -253,7 +252,7 @@ Copy the following files verbatim — they require no project-specific changes:
 
 ```bash
 bun run type-check   # tsc --noEmit should pass with 0 errors
-bun lint             # ESLint should pass
+bun lint             # Biome should pass
 bun run test         # All tests should pass
 bun run build        # Build should complete with no warnings
 ```
@@ -310,8 +309,8 @@ Variables are validated at startup with Zod. The app exits with a clear error me
 | `bun dev`               | Start development server       |
 | `bun run build`         | Build for production           |
 | `bun start`             | Start production server        |
-| `bun lint`              | Run ESLint                     |
-| `bun run format`        | Format files with Prettier     |
+| `bun lint`              | Run Biome linter (fixes issues) |
+| `bun run format`        | Format files with Biome        |
 | `bun run type-check`    | TypeScript type checking       |
 | `bun run test`          | Run tests once                 |
 | `bun run test:ui`       | Run tests with interactive UI  |
