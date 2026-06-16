@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: nextjs-bun-starter
+    container_name: nextjs-starter
     ports:
       - "3000:3000"
     environment:
