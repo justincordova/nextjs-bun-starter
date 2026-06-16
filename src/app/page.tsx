@@ -21,9 +21,9 @@ const features = [
   },
   {
     icon: "◉",
-    title: "Winston Logger",
+    title: "Pino Logger",
     description:
-      "Structured JSON in production, pretty console in dev, with sensitive-key redaction.",
+      "Structured JSON to stdout in production, pretty console in dev, with sensitive-key redaction.",
   },
   {
     icon: "◑",
@@ -43,7 +43,7 @@ const features = [
   {
     icon: "◐",
     title: "Husky + lint-staged",
-    description: "ESLint and Prettier run automatically on staged files before every commit.",
+    description: "Biome and commitlint run automatically on staged files and commit messages.",
   },
   {
     icon: "◇",
@@ -60,11 +60,11 @@ export default function Home() {
       <div className="flex w-full max-w-3xl flex-col items-center pb-24 text-center">
         <div className="mb-[60px] inline-flex items-center gap-3 rounded-full border border-white/8 bg-white/[0.03] px-5 py-2.5 text-[11px] uppercase tracking-[0.2em] text-white/40">
           <span className="size-1.5 rounded-full bg-emerald-400/80" />
-          Next.js 16 · Bun · TypeScript
+          Next.js 16 · pnpm · TypeScript
         </div>
 
         <h1 className="text-6xl font-medium tracking-tight text-white/90 sm:text-7xl">
-          Bun Starter
+          Next.js Starter
         </h1>
 
         <p className="mt-[44px] max-w-lg text-[15px] leading-relaxed text-white/30">

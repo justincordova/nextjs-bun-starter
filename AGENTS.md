@@ -1,12 +1,13 @@
-# CLAUDE.md — nextjs-bun-starter
+# AGENTS.md — nextjs-starter
 
 ## Project Overview
 
-Production-ready Next.js 16 starter template built with Bun. Designed as a minimal, opinionated foundation for new projects — not a kitchen-sink boilerplate.
+Production-ready Next.js 16 starter template built with pnpm. Designed as a minimal, opinionated foundation for new projects — not a kitchen-sink boilerplate.
 
-- **Runtime**: Bun (dev/build), Node 22 Alpine (Docker production)
+- **Package manager**: pnpm (pinned via corepack / `packageManager` field)
+- **Runtime**: Node 22 (dev/build/production)
 - **Framework**: Next.js 16 with App Router, React 19, React Compiler enabled
-- **Language**: TypeScript (strict mode, `target: ES2022`)
+- **Language**: TypeScript (strict mode, `target: ES2023`)
 
 ## Architecture Decisions (locked)
 
@@ -14,7 +15,7 @@ These choices are final. Do not suggest alternatives or migrations.
 
 | Component      | Choice                                     | Rationale                                                 |
 | -------------- | ------------------------------------------ | --------------------------------------------------------- |
-| Logger         | Winston                                    | File transports, format flexibility, redaction support    |
+| Logger         | Pino                                       | Structured JSON to stdout, serverless-friendly, native redaction |
 | Rate limiting  | rate-limiter-flexible (in-memory)          | Simple, zero-infra default; Redis swap documented in code |
 | Env validation | Zod v4 (`zod/v4` import)                   | Runtime validation with `safeParse`, `prettifyError`      |
 | CSS            | Tailwind v4 with `@theme` API              | PostCSS plugin (`@tailwindcss/postcss`)                   |
@@ -22,10 +23,12 @@ These choices are final. Do not suggest alternatives or migrations.
 | Middleware     | `src/proxy.ts`                             | Next.js 16 convention (replaces `middleware.ts`)          |
 | CSP            | `unsafe-inline` for styles and scripts     | Required by Next.js inline scripts/styles                 |
 | Error handling | `ApiError` class + `handleApiError` helper | In `src/lib/api-error.ts`                                 |
-| Docker         | Multi-stage build, standalone output       | Bun builds, Node 22 Alpine runs                           |
+| Docker         | Multi-stage build, standalone output       | pnpm builds, Node 22 Alpine runs                          |
 | Font           | Geist Mono only                            | Monospace-first design, single font load                  |
 | Utilities      | `clsx` + `tailwind-merge` via `cn()`       | In `src/utils/cn.ts`                                      |
 | Formatting     | Biome + Husky + lint-staged                | All-in-one linter + formatter; pre-commit hooks enforce style |
+| Commit linting | commitlint + config-conventional           | Enforces `type(scope): description` via commit-msg hook   |
+| CI             | GitHub Actions                             | Lint, type-check, test, build on push/PR to `main`        |
 
 ## Conventions
 
@@ -62,16 +65,16 @@ These choices are final. Do not suggest alternatives or migrations.
 Run these before considering the starter complete:
 
 ```bash
-bun run test          # Vitest test suite passes
-bun run type-check    # tsc --noEmit passes
-bun lint              # Biome lint passes
-bun run build         # Next.js build produces no warnings
+pnpm run test          # Vitest test suite passes
+pnpm run type-check    # tsc --noEmit passes
+pnpm lint              # Biome lint passes
+pnpm run build         # Next.js build produces no warnings
 ```
 
 Additionally verify:
 
 - No unused dependencies in `package.json`
-- `.env.example` documents all env vars (`NODE_ENV`, `LOG_LEVEL`, `LOG_DIR`, `NEXT_PUBLIC_APP_URL`)
+- `.env.example` documents all env vars (`NODE_ENV`, `LOG_LEVEL`, `NEXT_PUBLIC_APP_URL`)
 - README env var table matches `.env.example`
 - All `src/lib/` files import `"server-only"` (directly or via barrel)
 - No `console.log` / `console.error` in server code (use logger)
@@ -82,7 +85,7 @@ These are intentional decisions. Do not "fix" or suggest alternatives:
 
 - **No `suppressHydrationWarning`** on `<html>` — there is no theme toggle, so it's unnecessary
 - **`unsafe-inline` in CSP** `style-src` and `script-src` — required by Next.js
-- **Winston over Pino** — project decision for file transports and format flexibility
+- **Pino over Winston** — serverless-friendly structured JSON to stdout; file transports do not work on serverless
 - **In-memory rate limiter** — Redis swap is documented in `rate-limit.ts` comments; default is intentionally zero-infra
 - **`console.error` in `error.tsx`** — client component, cannot use server-side logger
 - **No axios** — removed intentionally; `fetch` is the standard
@@ -93,13 +96,13 @@ These are intentional decisions. Do not "fix" or suggest alternatives:
 ## Scripts Reference
 
 ```
-bun dev              # Start dev server
-bun run build        # Production build
-bun start            # Start production server
-bun lint             # Run Biome lint (with auto-fix)
-bun run format       # Run Biome formatter
-bun run type-check   # TypeScript type checking
-bun run test         # Run tests
-bun run test:ui      # Vitest UI
-bun run test:coverage # Coverage report
+pnpm dev              # Start dev server
+pnpm run build        # Production build
+pnpm start            # Start production server
+pnpm lint             # Run Biome lint (with auto-fix)
+pnpm run format       # Run Biome formatter
+pnpm run type-check   # TypeScript type checking
+pnpm run test         # Run tests
+pnpm run test:ui      # Vitest UI
+pnpm run test:coverage # Coverage report
 ```

@@ -9,10 +9,10 @@ const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono"
 export const metadata: Metadata = {
   metadataBase: new URL(env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
   title: {
-    default: "Next.js Bun Starter",
-    template: "%s | Next.js Bun Starter",
+    default: "Next.js Starter",
+    template: "%s | Next.js Starter",
   },
-  description: "Production-ready Next.js starter with Bun, TypeScript, and Tailwind CSS.",
+  description: "Production-ready Next.js starter with pnpm, TypeScript, and Tailwind CSS.",
 };
 
 export default function RootLayout({
