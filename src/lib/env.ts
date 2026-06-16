@@ -3,8 +3,7 @@ import { z } from "zod/v4";
 
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
-  LOG_LEVEL: z.enum(["error", "warn", "info", "http", "debug"]).optional(),
-  LOG_DIR: z.string().optional(),
+  LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).optional(),
   NEXT_PUBLIC_APP_URL: z.url().optional(),
 });
 

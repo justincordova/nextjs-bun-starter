@@ -1,146 +1,39 @@
 import "server-only";
-import fs from "node:fs";
-import path from "node:path";
-import winston from "winston";
+import { pino } from "pino";
 import { env } from "@/lib/env";
 
 const IS_PROD = env.NODE_ENV === "production";
 const IS_TEST = env.NODE_ENV === "test";
 
 const LOG_LEVEL = env.LOG_LEVEL ?? (IS_PROD ? "info" : "debug");
-const LOG_DIR = env.LOG_DIR ?? path.join(process.cwd(), "logs");
 
-// ─── Levels ──────────────────────────────────────────────────────────────────
+// ─── Redaction ─────────────────────────────────────────────────────────────
+// Pino redacts by exact path. Cover common sensitive keys at the top level and
+// one level deep (the typical shapes for request/meta objects).
 
-const levels = {
-  error: 0,
-  warn: 1,
-  info: 2,
-  http: 3,
-  debug: 4,
-};
+const SENSITIVE_KEYS = ["password", "token", "authorization", "secret", "apikey"];
 
-winston.addColors({
-  error: "red",
-  warn: "yellow",
-  info: "green",
-  http: "magenta",
-  debug: "blue",
-});
-
-// ─── Formats ─────────────────────────────────────────────────────────────────
-
-const SENSITIVE_KEYS = new Set(["password", "token", "authorization", "secret", "apikey"]);
-
-// Mutates in-place to preserve Winston's internal Symbol properties (e.g. Symbol(level)).
-// Handles nested objects and arrays of objects.
-const redactInPlace = (obj: Record<string, unknown>): void => {
-  for (const key of Object.keys(obj)) {
-    if (SENSITIVE_KEYS.has(key.toLowerCase())) {
-      obj[key] = "[REDACTED]";
-    } else if (Array.isArray(obj[key])) {
-      for (const item of obj[key] as unknown[]) {
-        if (item && typeof item === "object") {
-          redactInPlace(item as Record<string, unknown>);
-        }
-      }
-    } else if (obj[key] && typeof obj[key] === "object") {
-      redactInPlace(obj[key] as Record<string, unknown>);
-    }
-  }
-};
-
-const redact = winston.format((info) => {
-  redactInPlace(info as unknown as Record<string, unknown>);
-  return info;
-});
-
-const consoleFormat = winston.format.combine(
-  winston.format.timestamp({ format: "YYYY-MM-DD HH:mm:ss" }),
-  winston.format.colorize({ all: true }),
-  winston.format.printf(({ timestamp, level, message, stack, ...meta }) => {
-    const hasMeta = Object.keys(meta).length > 0;
-    const metaStr = hasMeta ? `\n${JSON.stringify(meta, null, 2)}` : "";
-    return `${timestamp} [${level}]: ${message}${stack ? `\n${stack}` : ""}${metaStr}`;
-  })
-);
-
-const fileFormat = winston.format.combine(winston.format.timestamp(), winston.format.json());
-
-// ─── Transports ──────────────────────────────────────────────────────────────
-
-let logsDirCreated = false;
-
-const ensureLogsDir = () => {
-  if (logsDirCreated) return;
-  if (!fs.existsSync(LOG_DIR)) fs.mkdirSync(LOG_DIR, { recursive: true });
-  logsDirCreated = true;
-};
-
-const buildTransports = (): winston.transport[] => {
-  const transports: winston.transport[] = [
-    new winston.transports.Console({ format: consoleFormat }),
-  ];
-
-  if (IS_PROD) {
-    ensureLogsDir();
-
-    transports.push(
-      // Errors only — small, fast to scan
-      new winston.transports.File({
-        filename: path.join(LOG_DIR, "error.log"),
-        level: "error",
-        format: fileFormat,
-        maxsize: 10 * 1024 * 1024, // 10 MB
-        maxFiles: 5,
-      }),
-      // Everything
-      new winston.transports.File({
-        filename: path.join(LOG_DIR, "combined.log"),
-        format: fileFormat,
-        maxsize: 20 * 1024 * 1024, // 20 MB
-        maxFiles: 10,
-      })
-    );
-  }
-
-  return transports;
-};
-
-const buildExceptionHandlers = (): winston.transport[] => {
-  if (!IS_PROD) return [];
-  ensureLogsDir();
-  return [
-    new winston.transports.File({
-      filename: path.join(LOG_DIR, "exceptions.log"),
-      format: fileFormat,
-    }),
-  ];
-};
-
-const buildRejectionHandlers = (): winston.transport[] => {
-  if (!IS_PROD) return [];
-  ensureLogsDir();
-  return [
-    new winston.transports.File({
-      filename: path.join(LOG_DIR, "rejections.log"),
-      format: fileFormat,
-    }),
-  ];
-};
+const redactPaths = SENSITIVE_KEYS.flatMap((key) => [key, `*.${key}`]);
 
 // ─── Logger ──────────────────────────────────────────────────────────────────
+// Logs structured JSON to stdout. In production the platform (Vercel, Docker,
+// etc.) captures stdout — no file transports, which do not work on serverless.
+// In development, pino-pretty renders human-readable colored output.
 
-const logger = winston.createLogger({
-  level: LOG_LEVEL,
-  levels,
-  silent: IS_TEST,
-  // redact() runs before any transport so sensitive keys are scrubbed from
-  // both console and file output, including stdout captured in production.
-  format: winston.format.combine(redact(), winston.format.errors({ stack: true })),
-  transports: buildTransports(),
-  exceptionHandlers: buildExceptionHandlers(),
-  rejectionHandlers: buildRejectionHandlers(),
+const logger = pino({
+  level: IS_TEST ? "silent" : LOG_LEVEL,
+  redact: { paths: redactPaths, censor: "[REDACTED]" },
+  // pino-pretty is a devDependency and must never load in production.
+  transport: IS_PROD
+    ? undefined
+    : {
+        target: "pino-pretty",
+        options: {
+          colorize: true,
+          translateTime: "SYS:yyyy-mm-dd HH:MM:ss",
+          ignore: "pid,hostname",
+        },
+      },
 });
 
 // ─── Child logger factory ─────────────────────────────────────────────────────
@@ -152,13 +45,12 @@ export const childLogger = (service: string) => logger.child({ service });
 
 export const logError = (message: string, error?: unknown, meta?: Record<string, unknown>) => {
   const err = error instanceof Error ? error : new Error(String(error));
-  // Pass stack as a top-level key so printf renders it and JSON transport includes it.
-  // JSON.stringify(Error) returns "{}" — never pass Error objects directly in meta.
-  logger.error(message, { stack: err.stack, ...meta });
+  // Pino's standard `err` serializer renders the message and stack.
+  logger.error({ err, ...meta }, message);
 };
 
 export const logHttp = (method: string, url: string, status?: number, duration?: number) => {
-  logger.http(`${method} ${url}`, { status, duration });
+  logger.info({ type: "http", status, duration }, `${method} ${url}`);
 };
 
 export default logger;
